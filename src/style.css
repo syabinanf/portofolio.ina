@@ -723,3 +723,11 @@ a.trophy-card:hover{box-shadow:var(--shadow-lift)}
   .journey-dot{display:none}
   .journey-plane{width:28px;height:28px}
 }
+@media (max-width:760px){
+  .music-pill{gap:11px;padding:9px 11px 9px 9px}
+  .music-pill .eq{display:none}
+  .cd{width:42px;height:42px}
+  .track{font-size:14px;white-space:nowrap}
+  .music-src{font-size:10.5px;white-space:nowrap}
+  .music-meta b{white-space:nowrap}
+}
