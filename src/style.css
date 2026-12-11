@@ -798,3 +798,190 @@ footer{color:#ff8fc7}
 .slider-viewport{scroll-padding-left:26px}
 .filmstrip .slider-viewport{scroll-padding-left:28px}
 @media(max-width:680px){.slider-viewport,.filmstrip .slider-viewport{scroll-padding-left:16px}}
+
+/* ==== v5: scroll motion only — springy section reveals, layered parallax,
+   velocity-aware marquee / film strip / CD. Same content, colours and layout.
+   Everything moves with transform, opacity or the individual translate /
+   rotate / scale properties, so existing infinite animations (wiggling
+   stickers, floating bubbles, the spinning CD) keep running underneath. ==== */
+
+/* -- windows and cards bounce in, each from its own direction -- */
+.reveal{transform:translate(var(--rx,0px),var(--ry,72px)) scale(.88,.84) rotate(calc(var(--rrot,0deg) - 1.6deg))}
+.reveal.in{animation:popIn .95s cubic-bezier(.22,1.18,.36,1) var(--d,0ms) backwards}
+@keyframes popIn{
+  0%{opacity:0;transform:translate(var(--rx,0px),var(--ry,72px)) scale(.88,.84) rotate(calc(var(--rrot,0deg) - 1.6deg))}
+  52%{opacity:1;transform:translate(calc(var(--rx,0px) * -.08),-14px) scale(1.028,1.012) rotate(calc(var(--rrot,0deg) + .7deg))}
+  72%{transform:translate(0,6px) scale(.994,.998) rotate(calc(var(--rrot,0deg) - .3deg))}
+  86%{transform:translate(0,-3px) scale(1.006) rotate(calc(var(--rrot,0deg) + .12deg))}
+  100%{opacity:1;transform:translate(0,0) scale(1) rotate(var(--rrot,0deg))}}
+.welcome{--rx:-68px;--ry:30px}
+.photo-window{--rrot:1.8deg;--rx:74px;--ry:38px}
+.photo-window.reveal.in{animation:popIn .95s cubic-bezier(.22,1.18,.36,1) var(--d,0ms) backwards,photoFloat 5.4s ease-in-out infinite}
+.music-window{--ry:66px}
+.about>.window{--rx:-80px;--ry:26px}
+.skill{--rx:66px;--ry:38px}
+.skill.reveal.in{animation-delay:calc(var(--d,0ms) * 1.7)}
+.phone{--rx:-80px;--ry:22px}
+.phone.reveal.in{animation:popIn 1.05s cubic-bezier(.22,1.18,.36,1) var(--d,0ms) backwards,phoneFloat 5s ease-in-out infinite}
+.contact-card{--rx:80px;--ry:26px}
+.slider .cert{--ry:58px}
+.reveal.in.filter-pop{animation:filterPop .62s cubic-bezier(.2,1.5,.36,1)}
+
+/* pictures settle from a gentle zoom while their window pops */
+.reveal .quest-media img,.cert.reveal img{scale:1.16;
+  transition:transform .7s var(--soft-ease),scale 1.15s var(--soft-ease) var(--d,0ms)}
+.reveal.in .quest-media img,.cert.reveal.in img{scale:1}
+
+/* stickers, bows and trophy icons stamp themselves on a beat later */
+.reveal .sticker,.reveal .bow,.trophy-card .trophy-ico{opacity:0;scale:.2;
+  transition:opacity .25s ease calc(var(--d,0ms) + 430ms),scale .7s cubic-bezier(.18,2.6,.36,1) calc(var(--d,0ms) + 430ms)}
+.reveal.in .sticker,.reveal.in .bow,.trophy-card.reveal.in .trophy-ico{opacity:1;scale:1}
+
+/* skill chips cascade inside their window */
+.skill li{opacity:0;scale:.45;
+  transition:opacity .3s ease calc(var(--d,0ms) * 1.7 + 330ms + var(--chip-n,0) * 50ms),
+    scale .55s cubic-bezier(.2,2.2,.36,1) calc(var(--d,0ms) * 1.7 + 330ms + var(--chip-n,0) * 50ms),
+    transform .22s var(--ease),background .2s}
+.skill.reveal.in li{opacity:1;scale:1}
+.skill li:nth-child(2){--chip-n:1}.skill li:nth-child(3){--chip-n:2}.skill li:nth-child(4){--chip-n:3}
+.skill li:nth-child(5){--chip-n:4}.skill li:nth-child(6){--chip-n:5}.skill li:nth-child(7){--chip-n:6}
+.skill li:nth-child(8){--chip-n:7}.skill li:nth-child(9){--chip-n:8}.skill li:nth-child(n+10){--chip-n:9}
+
+/* -- section heads: chip pops, chrome title slides in with a skew and a
+      bounce, the outline star spins itself on, the line below rises -- */
+.section-head.reveal{opacity:1;transform:none;transition:none}
+.section-head.reveal.in{animation:none}
+.s-projects .section-head,.s-achievements .section-head{--tx:130px}
+.reveal .file-chip{opacity:0;scale:.4;
+  transition:opacity .3s ease var(--chip-delay,0ms),scale .68s cubic-bezier(.18,2.5,.36,1) var(--chip-delay,0ms)}
+.reveal.in .file-chip{opacity:1;scale:1}
+.contact-card{--chip-delay:380ms}
+.section-head h2{opacity:0}
+.section-head.in h2{opacity:1;animation:titleIn 1.02s cubic-bezier(.18,1.22,.3,1) .14s backwards}
+@keyframes titleIn{
+  0%{opacity:0;transform:translateX(var(--tx,-130px)) skewX(-11deg) scale(.92)}
+  55%{opacity:1;transform:translateX(calc(var(--tx,-130px) * -.07)) skewX(3.5deg) scale(1.032)}
+  76%{transform:translateX(calc(var(--tx,-130px) * .028)) skewX(-1.6deg) scale(.995)}
+  100%{opacity:1;transform:none}}
+.section-head .head-star{opacity:0}
+.section-head.in .head-star{opacity:1;
+  animation:starSpin 8s cubic-bezier(.3,1.4,.4,1) 1.5s infinite,headStarIn 1.05s cubic-bezier(.2,1.35,.36,1) .32s backwards}
+@keyframes headStarIn{
+  0%{opacity:0;transform:translateY(34px) rotate(-270deg) scale(0)}
+  58%{opacity:1;transform:translateY(-6px) rotate(30deg) scale(1.38)}
+  80%{transform:translateY(2px) rotate(-11deg) scale(.92)}
+  100%{opacity:1;transform:none}}
+.section-head p{opacity:0;transform:translateY(30px);
+  transition:opacity .55s ease .42s,transform .9s cubic-bezier(.2,1.5,.36,1) .42s}
+.section-head.in p{opacity:1;transform:none}
+
+/* sub-heads race in from the left, sparkle spinning */
+.sub-head.reveal{transform:translateX(-96px) skewX(-8deg)}
+.sub-head.reveal.in{animation:subHeadIn .92s cubic-bezier(.18,1.25,.3,1) var(--d,0ms) backwards}
+@keyframes subHeadIn{
+  0%{opacity:0;transform:translateX(-96px) skewX(-8deg)}
+  58%{opacity:1;transform:translateX(10px) skewX(2.5deg)}
+  80%{transform:translateX(-4px) skewX(-1deg)}
+  100%{opacity:1;transform:none}}
+.sub-head .sparkle{rotate:-260deg;scale:0;
+  transition:rotate .95s cubic-bezier(.2,1.5,.36,1) .12s,scale .7s cubic-bezier(.18,2.2,.36,1) .12s}
+.sub-head.in .sparkle{rotate:0deg;scale:1}
+
+/* filter pills pop one after another */
+.filter-bar.reveal{opacity:1;transform:none;transition:none}
+.filter-bar.reveal.in{animation:none}
+.filter-btn{opacity:0}
+.filter-bar.in .filter-btn{opacity:1;animation:chipPop .78s cubic-bezier(.2,1.6,.36,1) backwards}
+.filter-bar.in .filter-btn:nth-child(2){animation-delay:.09s}
+.filter-bar.in .filter-btn:nth-child(3){animation-delay:.18s}
+.filter-bar.in .filter-btn:nth-child(4){animation-delay:.27s}
+.filter-bar.in .filter-btn:nth-child(5){animation-delay:.36s}
+@keyframes chipPop{
+  0%{opacity:0;transform:translateY(36px) scale(.58) rotate(-7deg)}
+  62%{opacity:1;transform:translateY(-8px) scale(1.09) rotate(2.5deg)}}
+
+/* the phone wakes up: charm pops, chat bubbles arrive in order */
+.phone .phone-charm{opacity:0;scale:.3;
+  transition:opacity .3s ease .3s,scale .75s cubic-bezier(.18,2.4,.36,1) .3s}
+.phone.in .phone-charm{opacity:1;scale:1}
+.phone .chat-bubble{opacity:0;scale:.55;transform-origin:12% 100%;
+  transition:opacity .3s ease var(--chat-d,.55s),scale .65s cubic-bezier(.18,2.3,.36,1) var(--chat-d,.55s)}
+.phone .chat-bubble.me{transform-origin:88% 100%;--chat-d:.82s}
+.phone .chat-bubble.typing{--chat-d:1.1s}
+.phone.in .chat-bubble{opacity:1;scale:1}
+
+/* -- layered parallax: JS writes these variables once per frame on each
+      decoration layer; backgrounds drift slowest, hearts fly fastest -- */
+.deco-star{translate:0 var(--p-star,0px);rotate:var(--p-rot,0deg)}
+.ds-b{translate:0 calc(var(--p-star,0px) * -.7);rotate:calc(var(--p-rot,0deg) * -.8)}
+.ds-c{translate:0 calc(var(--p-star,0px) * 1.5);rotate:calc(var(--p-rot,0deg) * 1.7)}
+.circuit{translate:var(--p-x,0px) var(--p-circuit,0px)}
+.circuit-b{translate:calc(var(--p-x,0px) * -1) calc(var(--p-circuit,0px) * -.8)}
+.bubble{translate:0 var(--p-bubble,0px)}
+.bubble:nth-child(odd){translate:calc(var(--p-x,0px) * .6) calc(var(--p-bubble,0px) * 1.55)}
+.float-sparkle{translate:calc(var(--p-x,0px) * -.8) var(--p-sparkle,0px)}
+.float-sparkle:nth-child(odd){translate:calc(var(--p-x,0px) * .5) calc(var(--p-sparkle,0px) * 1.7)}
+.float-heart{translate:0 var(--p-heart,0px)}
+.float-heart:nth-child(odd){translate:calc(var(--p-x,0px) * -.7) calc(var(--p-heart,0px) * 1.4)}
+/* The halftone dots drift too, slowest layer of all. They move off the
+   section background onto the decoration layer's ::before — identical
+   dots, but a transform the compositor can slide instead of repainting
+   a whole section of gradients on every scroll frame. */
+.desktop{background:linear-gradient(165deg,#2b0a1e,#17000f 60%)}
+.s-about{background:linear-gradient(170deg,#ffd3ec,#ffe9f6 55%,#ffc7e6)}
+.s-projects{background:linear-gradient(175deg,#2b0a1e,#17000f 55%,#24051a)}
+.s-journey{background:radial-gradient(640px 360px at 90% 0%,rgba(255,214,238,.7),transparent 65%),
+  linear-gradient(170deg,#f0008c,#c4006d 55%,#9c0057)}
+.s-achievements{background:linear-gradient(170deg,#fff0f8,#ffd3ec 52%,#ffe9f6)}
+.s-contact{background:linear-gradient(170deg,#24051a,#17000f 60%)}
+.detail-page{background:linear-gradient(170deg,#2b0a1e,#17000f 58%)}
+.deco::before{content:"";position:absolute;left:0;right:0;top:-80px;bottom:-80px;
+  transform:translate3d(0,var(--p-dots,0px),0);will-change:transform}
+.deco>*{will-change:translate}
+.desktop .deco::before{background:
+  radial-gradient(circle,rgba(255,0,144,.65) 2.4px,transparent 3.1px) 0 0/20px 20px,
+  radial-gradient(circle,rgba(255,143,205,.35) 1.5px,transparent 2.1px) 10px 10px/20px 20px}
+.s-about .deco::before{background:radial-gradient(circle,rgba(255,0,144,.20) 2px,transparent 2.7px) 0 0/20px 20px}
+.s-achievements .deco::before{background:radial-gradient(circle,rgba(255,0,144,.18) 2px,transparent 2.7px) 0 0/20px 20px}
+.s-journey .deco::before{background:radial-gradient(circle,rgba(255,255,255,.38) 2px,transparent 2.7px) 0 0/22px 22px}
+.s-projects .deco::before,.s-contact .deco::before,.detail-page .deco::before{background:
+  radial-gradient(circle,rgba(255,0,144,.62) 2.5px,transparent 3.2px) 0 0/20px 20px,
+  radial-gradient(circle,rgba(255,143,205,.32) 1.5px,transparent 2.1px) 10px 10px/20px 20px}
+
+/* -- scroll velocity, kept gentle: film strip leans, cards sway, the
+      marquee is driven by JS so it can hurry, dawdle and turn around -- */
+/* film-strip lean and card sway are written straight onto those elements
+   by JS — a CSS variable up here would restyle every card inside, per frame */
+.marquee-track.js-marquee{animation:none;will-change:transform}
+
+/* chrome-pink scroll progress with a spinning star riding the tip */
+.scroll-progress{position:fixed;top:0;left:0;right:0;height:6px;z-index:130;pointer-events:none}
+.scroll-progress i{display:block;height:100%;transform:scaleX(0);transform-origin:0 50%;
+  background:linear-gradient(90deg,#ff8fc7,#ff0090 55%,#ffb3dd);
+  box-shadow:0 2px 0 var(--noir),0 5px 14px rgba(255,0,144,.55)}
+.scroll-progress .sp-star{position:absolute;top:-3px;left:0;width:27px;height:27px;margin-left:-13px;will-change:transform}
+.scroll-progress .sp-star .sparkle{width:27px;height:27px;fill:var(--yellow);stroke:var(--noir);stroke-width:1.5}
+
+@media(max-width:680px){
+  /* shorter travel on phones: same bounce, nothing flung across the screen */
+  .welcome,.about>.window,.phone{--rx:-38px}
+  .photo-window,.skill,.contact-card{--rx:38px}
+  .section-head{--tx:-70px}
+  .s-projects .section-head,.s-achievements .section-head{--tx:70px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-delay:0ms!important}
+  .reveal,.section-head h2,.section-head p,.section-head .head-star,.filter-btn,
+  .sub-head.reveal{opacity:1!important;transform:none!important}
+  .reveal .file-chip,.reveal .sticker,.reveal .bow,.trophy-card .trophy-ico,
+  .skill li,.phone .phone-charm,.phone .chat-bubble,.sub-head .sparkle,
+  .reveal .quest-media img,.cert.reveal img{opacity:1!important;scale:none!important;rotate:none!important}
+  .deco-star,.circuit,.bubble,.float-sparkle,.float-heart,
+  .desktop-icons,.welcome,.music-window{translate:none!important;rotate:none!important}
+  .filmstrip .slider-viewport{transform:none}
+  .slider-track>*{rotate:none}
+  .deco::before{transform:none!important;will-change:auto}
+  .deco>*{will-change:auto}
+  .scroll-progress{display:none}
+}

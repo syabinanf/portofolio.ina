@@ -435,7 +435,135 @@ const io = new IntersectionObserver(
   (es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target) } }),
   { threshold: 0.08, rootMargin: '0px 0px -5% 0px' },
 )
-const observeReveals = () => document.querySelectorAll('#view .reveal:not(.in)').forEach((el) => io.observe(el))
+/* Slider cards are revealed by sliderIO below, all together with a stagger,
+   so the plain reveal observer leaves them alone. */
+const observeReveals = () => {
+  document.querySelectorAll('#view .reveal:not(.in)').forEach((el) => { if (!el.closest('.slider-track')) io.observe(el) })
+  if (!reduced) document.querySelectorAll('#view .section-head').forEach((el) => headIO.observe(el))
+}
+
+/* ---- v5 scroll motion -------------------------------------------------
+   Reveals live in CSS; this file only decides when they fire and feeds the
+   continuous bits: one requestAnimationFrame loop writes a handful of CSS
+   variables per decoration layer (transform/opacity only, layout is read
+   once per frame before anything is written), and scroll velocity is
+   smoothed and clamped hard so nothing ever lurches. The whole loop and
+   every observer below simply never start under prefers-reduced-motion. */
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+
+/* A slider's cards bounce in one after another the first time it is seen */
+const sliderIO = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return
+  sliderIO.unobserve(e.target)
+  ;[...e.target.querySelectorAll('.slider-track > .reveal')].forEach((c, i) => {
+    c.style.setProperty('--d', Math.min(i, 8) * 95 + 'ms')
+    c.classList.add('in')
+  })
+}), { threshold: 0.12, rootMargin: '0px 0px -6% 0px' })
+
+/* A little sparkle burst where the chrome title's star lands */
+const headIO = new IntersectionObserver((es) => es.forEach((e) => {
+  if (!e.isIntersecting) return
+  headIO.unobserve(e.target)
+  setTimeout(() => {
+    const star = e.target.querySelector('.head-star')
+    if (!star || !document.body.contains(star)) return
+    const r = star.getBoundingClientRect()
+    if (r.bottom > 0 && r.top < innerHeight) burst(r.left + r.width / 2, r.top + r.height / 2, 12)
+  }, 420)
+}), { threshold: 0.3 })
+
+if (!reduced) {
+  const progress = document.createElement('div')
+  progress.className = 'scroll-progress'
+  progress.setAttribute('aria-hidden', 'true')
+  progress.innerHTML = `<i></i><span class="sp-star">${sparkle()}</span>`
+  document.body.append(progress)
+  const progressBar = progress.querySelector('i'), progressStar = progress.querySelector('.sp-star')
+
+  let els = null, marqueeX = 0, marqueeHalf = 0
+  const collect = () => {
+    const q = (s) => view.querySelector(s)
+    els = {
+      root: view.firstElementChild,
+      layers: [...view.querySelectorAll('.deco')].map((d) => ({ d, host: d.parentElement })),
+      marquee: q('.marquee-track'), film: q('.filmstrip .slider-viewport'),
+      sliders: [...view.querySelectorAll('.slider')].map((r) => ({
+        r, cards: [...r.querySelectorAll('.slider-track > *')], seen: false })),
+      icons: q('.desktop-icons'), welcome: q('.welcome'), tv: q('.na-tv'),
+      photo: q('.player-photo img'), cd: q('.cd'), cdAnim: null,
+    }
+    marqueeHalf = 0
+    if (els.marquee) els.marquee.classList.add('js-marquee')
+  }
+
+  const parallax = (y) => {
+    const vh = innerHeight, pageH = document.documentElement.scrollHeight
+    const rects = els.layers.map((l) => l.host.getBoundingClientRect()) // read everything first
+    els.sliders.forEach((sl) => { const r = sl.r.getBoundingClientRect(); sl.seen = r.bottom > 0 && r.top < vh })
+    els.layers.forEach(({ d }, i) => {
+      const r = rects[i]
+      if (r.bottom < -100 || r.top > vh + 100) return
+      /* c runs -0.5..0.5 while the section crosses the screen; positive
+         layers lag behind the content, negative ones float past it */
+      const c = clamp((vh - r.top) / (vh + r.height), 0, 1) - 0.5
+      const set = (k, v, u = 'px') => d.style.setProperty(k, v.toFixed(1) + u)
+      set('--p-star', c * 150); set('--p-rot', c * 46, 'deg'); set('--p-circuit', c * 92)
+      set('--p-bubble', c * -220); set('--p-heart', c * -300); set('--p-sparkle', c * -165)
+      set('--p-x', c * 48)
+      set('--p-dots', c * 86)
+    })
+    /* the little desktop keeps its depth while it scrolls away */
+    if (els.welcome) {
+      const k = Math.min(y, 620) * (innerWidth < 700 ? 0.45 : 1)
+      els.icons.style.translate = `0 ${(-k * 0.06).toFixed(1)}px`
+      els.welcome.style.translate = `0 ${(k * 0.04).toFixed(1)}px`
+      if (els.tv) els.tv.style.translate = `0 ${(k * 0.075).toFixed(1)}px`
+      if (els.photo) els.photo.style.transform = `translateY(${Math.min(k * 0.02, 12).toFixed(1)}px) scale(1.09)`
+    }
+    const max = pageH - vh
+    const done = max > 0 ? clamp(y / max, 0, 1) : 0
+    progressBar.style.transform = `scaleX(${done.toFixed(4)})`
+    progressStar.style.transform = `translateX(${(done * innerWidth).toFixed(1)}px) rotate(${(done * 720).toFixed(1)}deg)`
+  }
+
+  let lastY = scrollY, lastDone = -1, vel = 0, wasMoving = true, lastT = performance.now()
+  addEventListener('resize', () => { lastDone = -1; marqueeHalf = 0 }, { passive: true })
+  const frame = (now) => {
+    requestAnimationFrame(frame)
+    const dt = clamp(now - lastT, 4, 60); lastT = now
+    if (!els || !document.body.contains(els.root)) { collect(); lastDone = -1 }
+    const y = scrollY
+    /* smoothed, clamped velocity in px per 60fps frame */
+    vel += (clamp((y - lastY) * 16.7 / dt, -55, 55) - vel) * 0.11
+    lastY = y
+    if (Math.abs(vel) < 0.02) vel = 0
+    if (y !== lastDone) { lastDone = y; parallax(y) }
+
+    if (vel !== 0 || wasMoving) { // velocity toys, settled back to rest at 0
+      wasMoving = vel !== 0
+      if (els.film) els.film.style.transform =
+        `rotate(${clamp(vel * 0.038, -0.75, 0.75).toFixed(3)}deg) translateY(${clamp(vel * 0.4, -8, 8).toFixed(1)}px)`
+      const sway = clamp(vel * 0.075, -1.5, 1.5).toFixed(3) + 'deg'
+      els.sliders.forEach((sl) => { if (sl.seen) sl.cards.forEach((c) => { c.style.rotate = sway }) })
+      if (els.cd) { // the CD spins up while you scroll, then coasts back
+        els.cdAnim = els.cdAnim || els.cd.getAnimations().find((a) => a.animationName === 'cdSpin')
+        if (els.cdAnim) els.cdAnim.playbackRate = 1 + Math.min(Math.abs(vel) / 6.5, 3.5)
+      }
+    }
+
+    if (els.marquee) { // same cruise speed as the CSS marquee, plus your scroll
+      if (!marqueeHalf) marqueeHalf = els.marquee.scrollWidth / 2
+      if (marqueeHalf) {
+        marqueeX -= marqueeHalf / 24000 * dt + vel * 0.5 * dt / 16.7
+        marqueeX = -(((-marqueeX) % marqueeHalf + marqueeHalf) % marqueeHalf)
+        els.marquee.style.transform =
+          `translateX(${marqueeX.toFixed(1)}px) skewX(${clamp(-vel * 0.24, -7, 7).toFixed(2)}deg)`
+      }
+    }
+  }
+  requestAnimationFrame(frame)
+}
 
 /* Sliders: native horizontal scroll (real touch swipe + snap), jelly arrows,
    mouse drag with click suppression, arrow keys, progress + counter.
@@ -446,7 +574,8 @@ function bindSliders() {
     const vp = root.querySelector('.slider-viewport'), track = root.querySelector('.slider-track')
     const [prev, next] = root.querySelectorAll('.slider-btn')
     const count = root.querySelector('.slider-count'), bar = root.querySelector('.slider-progress i')
-    track.querySelectorAll('.reveal').forEach((c) => c.classList.add('in'))
+    if (reduced) track.querySelectorAll('.reveal').forEach((c) => c.classList.add('in'))
+    else sliderIO.observe(root) // cards bounce in staggered when first seen
     track.querySelectorAll('img').forEach((i) => { i.draggable = false })
     const cards = () => [...track.children].filter((c) => !c.hidden)
     const pad = () => parseFloat(getComputedStyle(track).paddingLeft) || 0
