@@ -12,7 +12,9 @@ import '@fontsource/space-mono/700.css'
 import './style.css'
 import { profile, mlProjects, projects, experience, trainingQuests, organisations, certificates } from './data.js'
 
-/* Na's Portofolio v7 — calm, creative, HR-readable.
+/* Na's Portofolio v8 — v7's calm look, now with gentle auto-sliding
+   Experience / Projects / Achievements shelves and a real, playable
+   official Apple Music preview in the hero player.
    Type: Space Grotesk for bold clean display, Instrument Serif italic for
    the soft emphasis words, Plus Jakarta Sans for body text, Space Mono for
    tiny file labels. One card language per section: a tidy little desktop
@@ -38,6 +40,34 @@ const icon = (kind) => ({
 
 const dots = `<span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>`
 const tags = (t = []) => `<ul class="tags">${t.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`
+
+/* Official 30-second preview of BESTie — "Love Options", served by Apple
+   (iTunes Lookup API, track 727452833 on the Love Options single).
+   Nothing is downloaded or bundled into this repo; the browser streams
+   Apple's own preview URL only after the visitor presses play. */
+const TRACK_PREVIEW = 'https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8d/5b/82/8d5b8215-d408-cf9b-526d-ed59c31d9c85/mzaf_6599490126955970289.plus.aac.p.m4a'
+const TRACK_PAGE = 'https://music.apple.com/id/album/love-options/727452822?i=727452833&uo=4'
+
+/* One shelf, used by Experience, Projects and Achievements: a native
+   horizontal scroller (so touch swipe and vertical page scroll never
+   fight), with arrows, dots and a counter underneath. The autoplay,
+   drag, keyboard and seamless loop live in createSlider() below. */
+const sliderHTML = (name, label, itemsHTML, cls = '') => `
+  <div class="slider ${cls} reveal" data-slider="${name}">
+    <div class="slider-viewport" tabindex="0" role="region" aria-roledescription="carousel"
+         aria-label="${esc(label)} — drag, swipe, or use the arrow keys to browse">
+      <div class="slider-track">${itemsHTML}</div>
+    </div>
+    <div class="slider-ui">
+      <span class="slider-count"><b>01</b><i>/ 01</i></span>
+      <div class="slider-dots" role="group" aria-label="${esc(label)} slides"></div>
+      <span class="slider-hint" aria-hidden="true">drag ♡</span>
+      <div class="slider-arrows">
+        <button class="slider-btn" type="button" data-dir="-1" aria-label="Previous ${esc(label)} slide">←</button>
+        <button class="slider-btn" type="button" data-dir="1" aria-label="Next ${esc(label)} slide">→</button>
+      </div>
+    </div>
+  </div>`
 
 /* Section heading: mono kicker, big masked lines (one word in pink serif
    italic), one calm sentence. Lines rise out of their masks on entry. */
@@ -84,7 +114,7 @@ const achievements = [
 /* ---- Projects: original pastel folders, image peeking out of the top ---- */
 const folderTone = { 'Machine Learning': 'pink', Automation: 'blue', 'Web Apps': 'lilac', 'UI/UX': 'peach' }
 const projectCard = (x, i) => `
-<a class="folder-card reveal" data-m="folder" style="--d:${(i % 3) * 110}ms;--r:${[-3, 0, 3][i % 3]}deg" href="${routeFor('projects', x)}" data-category="${esc(x.category)}" aria-label="${esc(x.title)} — view details">
+<a class="folder-card" style="--r:${[-3, 0, 3][i % 3]}deg;--i:${i}" href="${routeFor('projects', x)}" data-category="${esc(x.category)}" aria-label="${esc(x.title)} — view details">
   <span class="folder f-${folderTone[x.category]}" aria-hidden="true">
     <span class="folder-back"></span>
     <span class="folder-paper"><img src="${x.img}" alt="" loading="lazy"></span>
@@ -102,12 +132,17 @@ const projectCard = (x, i) => `
   </span>
 </a>`
 
-/* ---- Experience: one elegant timeline of document cards ---- */
+/* ---- Experience: the v7 timeline Syabina likes, now on a shelf ------
+   Desktop keeps it exactly: period on the left, the pink timeline with
+   its dot, the white document card with the photo on the right. On a
+   phone the same card stacks full-width — photo on top, period as a
+   pill — so nothing is cramped or cut off. */
 const experienceRow = (x, i) => `
-<a class="exp-row reveal" data-m="row" style="--d:${i * 60}ms" href="${routeFor('experience', x)}" aria-label="${esc(x.title)} at ${esc(x.employer)} — view details">
+<a class="exp-row" href="${routeFor('experience', x)}" aria-label="${esc(x.title)} at ${esc(x.employer)} — view details">
   <span class="exp-when"><b>${esc(x.period)}</b><i class="exp-dot" aria-hidden="true"></i></span>
   <span class="exp-doc">
     <span class="exp-text">
+      <span class="exp-period-m">${esc(x.period)}</span>
       <span class="exp-emp">${esc(x.employer)}</span>
       <h3>${esc(x.title)}</h3>
       <p class="desc clamp">${esc(x.desc)}</p>
@@ -137,6 +172,44 @@ const desktopIcons = [
   ['trophy', 'Achievements', '#achievements'], ['mail', 'Contact', '#contact'], ['doc', 'CV.pdf', '/CV-Syabina.pdf'],
 ]
 
+const projectItemsFor = (f) => collections.projects.items
+  .map((x, i) => [x, i]).filter(([x]) => f === 'All' || x.category === f)
+const projectCardsHTML = (f) => projectItemsFor(f).map(([x, i]) => projectCard(x, i)).join('')
+const trophyCardsHTML = () => achievements.map((a, i) => {
+  const inner = `<span class="trophy-ico">${icon('trophy')}</span><b>${esc(a.big)}</b><span class="trophy-label">${esc(a.label)}</span><span class="view-details">${a.href ? 'Open the story <i aria-hidden="true">→</i>' : 'trophy only, no certificate ♡'}</span>`
+  return a.href ? `<a class="trophy-card" style="--i:${i}" href="${a.href}">${inner}</a>` : `<div class="trophy-card" style="--i:${i}">${inner}</div>`
+}).join('')
+/* Certificates are one deck of playing cards: the top certificate in
+   full, the next few peeking out at an angle behind it. Clicking the
+   deck deals the top card away and brings the next one up. */
+const certDeckHTML = () => `
+  <div class="cert-deck-wrap reveal">
+    <div class="cert-deck" id="certDeck" tabindex="0" role="button"
+         aria-label="Certificate deck — click, tap, or press Enter to deal the next certificate; arrow keys go back and forth">
+      ${collections.certificates.items.map((c, i) => `
+      <div class="deck-card" data-i="${i}" aria-hidden="${i !== 0}">
+        <span class="deck-corner tl" aria-hidden="true">${String(i + 1).padStart(2, '0')}${heart()}</span>
+        <span class="deck-corner br" aria-hidden="true">${String(i + 1).padStart(2, '0')}${heart()}</span>
+        <span class="deck-mat"><img src="${c.img}" alt="${esc(c.title)} certificate" loading="lazy" draggable="false"></span>
+        <span class="deck-cap">${heart()}<b>${esc(c.title)}</b></span>
+      </div>`).join('')}
+      <span class="deck-hint" aria-hidden="true">click the deck to shuffle ♡</span>
+    </div>
+    <div class="deck-panel">
+      <p class="kicker"><span class="kicker-no" id="deckCount">01 / ${collections.certificates.items.length}</span> now showing ${sparkle()}</p>
+      <h3 class="deck-title" id="deckTitle">${esc(collections.certificates.items[0].title)}</h3>
+      <p class="desc">Sixteen certificates, one little deck. Click the stack and the top card flies off to the back — keep dealing to see them all, or shuffle for a surprise.</p>
+      <div class="deck-dots" id="deckDots" role="group" aria-label="Jump to a certificate">
+        ${collections.certificates.items.map((c, i) => `<button type="button" class="slider-dot${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="Show certificate ${i + 1}: ${esc(c.title)}"></button>`).join('')}
+      </div>
+      <div class="deck-actions">
+        <button class="btn btn-ghost" type="button" id="deckPrev" aria-label="Previous certificate">←</button>
+        <button class="btn btn-ghost" type="button" id="deckNext">Deal next →</button>
+        <button class="btn btn-ghost" type="button" id="deckShuffle">⇄ Shuffle</button>
+        <a class="btn btn-solid" id="deckView" href="${routeFor('certificates', collections.certificates.items[0])}">View certificate <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </div>`
 /* ---- detail pages ---- */
 const certIssuer = (t) =>
   t.startsWith('Dicoding') ? 'Dicoding' : t.startsWith('SENIKO') ? 'SENIKO' :
@@ -253,12 +326,29 @@ document.querySelector('#app').innerHTML = `
 <div id="view"></div>
 `
 
+/* The thread through the whole scroll: a little paper plane flies a dashed route from the hero
+   to the contact phone, drawing its trail as you go, banking with your
+   scroll speed. The dots are the six stops, and they are clickable. */
+const journeyHTML = () => `
+<div class="journey" id="journeyRail" aria-hidden="false">
+  <svg class="journey-path" viewBox="0 0 44 600" preserveAspectRatio="none" aria-hidden="true">
+    <path class="journey-ghost" d="M22 4 C 40 90, 4 150, 22 230 S 40 380, 22 450 S 8 550, 22 596"/>
+    <path class="journey-trail" id="journeyTrail" d="M22 4 C 40 90, 4 150, 22 230 S 40 380, 22 450 S 8 550, 22 596"/>
+  </svg>
+  ${[['home','Home'],['about','About'],['journey','Experience'],['projects','Projects'],['achievements','Achievements'],['contact','Contact']]
+    .map(([id, label]) => `<a class="journey-dot" data-stop="${id}" href="#${id}" aria-label="Fly to ${label}"><span>${label}</span></a>`).join('')}
+  <span class="journey-plane" id="journeyPlane" aria-hidden="true">
+    <svg viewBox="0 0 48 48"><path d="M4 24L44 5 32 43 24 31z" fill="#fff" stroke="#e8437f" stroke-width="2.4" stroke-linejoin="round"/><path d="M24 31L44 5 15 26z" fill="#ffd9e6"/><path d="M24 31l-2 10 7-8z" fill="#f3a8c4"/></svg>
+    ${heart('plane-heart')}
+  </span>
+</div>`
+
 const landingHTML = () => `
+${journeyHTML()}
 <main>
 <section class="hero" id="home" data-bg="#fff8f4">
   <div class="wrap hero-grid">
     <div class="hero-copy">
-      <p class="kicker choreo"><span class="kicker-no">♡</span> hello, I am · Tangerang, Indonesia ${sparkle()}</p>
       <h1 class="hero-name choreo">
         <span class="mask"><span>Syabina</span></span>
         <span class="mask"><span>Nur <em>Pajriyanti</em></span></span>
@@ -280,26 +370,35 @@ const landingHTML = () => `
 
     <div class="desktop-panel reveal" data-m="panel" style="--d:200ms">
       <div class="panel-bar">${dots}<span>na_desktop</span><time id="panelClock">--:--</time></div>
-      <nav class="desktop-icons" aria-label="Desktop shortcuts">
-        ${desktopIcons.map(([k, label, href]) => `
-          <a class="desk-icon" href="${href}" ${href.endsWith('.pdf') ? 'target="_blank" rel="noopener"' : ''}>
-            <span class="desk-icon-art">${icon(k)}</span><span>${label}</span>
-          </a>`).join('')}
-      </nav>
-      <figure class="photo-window" data-px="0.035">
-        <span class="detail-frame">${dots}<i>na_photo.jpg</i>${bow('frame-bow')}</span>
-        <div class="photo-img"><img src="/img/ina.png" alt="Syabina Nur Pajriyanti" fetchpriority="high"></div>
-        <figcaption>
-          <b>Syabina <em>“Na”</em></b>
-          <span>AI Developer · GPA 3.79 / 4.00 · Tangerang, ID</span>
-        </figcaption>
-        <span class="photo-sticker" aria-hidden="true">that's me! ♡</span>
-      </figure>
-      <div class="music-pill" id="musicWindow" data-px="-0.05">
-        <span class="cd" aria-hidden="true"><i></i></span>
-        <span class="music-meta"><b>now spinning ♡</b><span class="track">love options <i>— bestie</i></span></span>
-        <span class="eq" aria-hidden="true">${'<i></i>'.repeat(5)}</span>
-        <button class="music-btn" id="musicBtn" type="button" aria-label="Pause the spinning CD">❚❚</button>
+      <div class="panel-body">
+        <nav class="desktop-icons" aria-label="Desktop shortcuts">
+          ${desktopIcons.map(([k, label, href]) => `
+            <a class="desk-icon" href="${href}" ${href.endsWith('.pdf') ? 'target="_blank" rel="noopener"' : ''}>
+              <span class="desk-icon-art">${icon(k)}</span><span>${label}</span>
+            </a>`).join('')}
+        </nav>
+        <div class="panel-main">
+          <figure class="photo-window">
+            <span class="detail-frame">${dots}<i>na_photo.jpg</i>${bow('frame-bow')}</span>
+            <div class="photo-img"><img src="/img/ina.png" alt="Syabina Nur Pajriyanti" fetchpriority="high"></div>
+            <figcaption>
+              <b>Syabina Nur <em>Pajriyanti</em></b>
+              <span>${esc(profile.roles[0])}</span>
+            </figcaption>
+            <span class="photo-sticker" aria-hidden="true">that's me! ♡</span>
+          </figure>
+          <div class="music-pill" id="musicWindow">
+            <span class="cd" aria-hidden="true"><i></i></span>
+            <span class="music-meta">
+              <b id="musicState">press play ♡</b>
+              <span class="track">love options <i>— bestie</i></span>
+              <span class="music-src">official preview · <a href="${TRACK_PAGE}" target="_blank" rel="noopener">Apple Music ↗</a></span>
+            </span>
+            <span class="eq" aria-hidden="true">${'<i></i>'.repeat(5)}</span>
+            <button class="music-btn" id="musicBtn" type="button" aria-label="Play the official preview of Love Options by BESTie" aria-pressed="false">▶</button>
+            <audio id="trackAudio" src="${TRACK_PREVIEW}" preload="none"></audio>
+          </div>
+        </div>
       </div>
       <span class="panel-spark ps-a" aria-hidden="true">${sparkle()}</span>
       <span class="panel-spark ps-b" aria-hidden="true">${sparkle()}</span>
@@ -337,10 +436,8 @@ const landingHTML = () => `
 
 <section class="section s-journey" id="journey" data-bg="#fdf6f1">
   <div class="wrap">
-    ${sectionHead('02', 'journey.log', ['Experience', '&amp; <em>Journey</em>'], 'Work across Indonesia and ASEAN, and the organisations along the way. The eleven training and curriculum programs live inside the MAXY Academy card — every card opens its own page.')}
-    <div class="timeline choreo">
-      ${collections.experience.items.map(experienceRow).join('')}
-    </div>
+    ${sectionHead('02', 'journey.log', ['Experience', '&amp; <em>Journey</em>'], 'Work across Indonesia and ASEAN, sliding along the timeline on its own — drag to linger. The eleven training and curriculum programs live inside the MAXY Academy card, and every card opens its own page.')}
+    ${sliderHTML('experience', 'Experience', collections.experience.items.map(experienceRow).join(''), 'exp-slider')}
     <h3 class="sub-head reveal">Organisations <em>along the way</em> ${sparkle()}</h3>
     <div class="org-grid">${collections.organisations.items.map(orgCard).join('')}</div>
   </div>
@@ -350,35 +447,22 @@ const landingHTML = () => `
   <div class="wrap">
     ${sectionHead('03', 'projects/ — 17 folders', ['Selected', '<em>Projects</em>'], 'Seventeen projects in tidy folders — machine learning, automation, web apps, and UI/UX. Open any folder for the full story, real numbers included.')}
     <div class="filter-bar reveal" role="group" aria-label="Filter projects">
-      ${projectFilters.map((f) => `<button class="filter-btn${f === 'All' ? ' on' : ''}" type="button" data-filter="${esc(f)}" aria-pressed="${f === 'All'}">${f === 'All' ? 'All folders' : esc(f)}<i>${f === 'All' ? collections.projects.items.length : collections.projects.items.filter((x) => x.category === f).length}</i></button>`).join('')}
+      ${projectFilters.map((f) => `<button class="filter-btn${f === currentFilter ? ' on' : ''}" type="button" data-filter="${esc(f)}" aria-pressed="${f === currentFilter}">${f === 'All' ? 'All folders' : esc(f)}<i>${f === 'All' ? collections.projects.items.length : collections.projects.items.filter((x) => x.category === f).length}</i></button>`).join('')}
     </div>
-    <div class="folder-grid" id="folderGrid">${collections.projects.items.map(projectCard).join('')}</div>
+    ${sliderHTML('projects', 'Projects', projectCardsHTML(currentFilter), 'project-slider')}
     <p class="filter-empty" id="filterEmpty" hidden>No folders here yet ♡</p>
   </div>
 </section>
 
 <section class="section s-achievements" id="achievements" data-bg="#fff8ec">
   <div class="wrap">
-    ${sectionHead('04', 'achievements/', ['Achievements', '&amp; <em>Certificates</em>'], 'The trophy shelf: numbers that came from real programs, and sixteen certificates, each framed on its own page.')}
+    ${sectionHead('04', 'achievements/', ['Achievements', '&amp; <em>Certificates</em>'], 'The trophy shelf slides by on its own, and the sixteen certificates are a deck of cards — click the stack to shuffle through them.')}
     <div class="shelf choreo">
-      <div class="trophy-grid">
-      ${achievements.map((a, i) => {
-        const inner = `<span class="trophy-ico">${icon('trophy')}</span><b>${esc(a.big)}</b><span class="trophy-label">${esc(a.label)}</span><span class="view-details">${a.href ? 'Open the story <i aria-hidden="true">→</i>' : 'trophy only, no certificate ♡'}</span>`
-        return a.href
-          ? `<a class="trophy-card reveal" data-m="trophy" style="--d:${i * 100}ms" href="${a.href}">${inner}</a>`
-          : `<div class="trophy-card reveal" data-m="trophy" style="--d:${i * 100}ms">${inner}</div>`
-      }).join('')}
-      </div>
+      ${sliderHTML('trophies', 'Achievements', trophyCardsHTML(), 'trophy-slider')}
       <span class="shelf-board" aria-hidden="true"></span>
     </div>
-    <h3 class="sub-head reveal">Certificate shelf <em>— ${collections.certificates.items.length} framed</em> ${sparkle()}</h3>
-    <div class="cert-grid">
-      ${collections.certificates.items.map((c, i) => `
-      <a class="cert reveal" data-m="cert" style="--d:${(i % 4) * 80}ms;--r:${[-1.4, 1, -0.6, 1.4][i % 4]}deg" href="${routeFor('certificates', c)}" aria-label="${esc(c.title)} — view details">
-        <span class="cert-mat"><img src="${c.img}" alt="${esc(c.title)} certificate" loading="lazy"></span>
-        <span class="cert-cap">${heart()}${esc(c.title)}</span>
-      </a>`).join('')}
-    </div>
+    <h3 class="sub-head reveal">Certificate deck <em>— ${collections.certificates.items.length} cards</em> ${sparkle()}</h3>
+    ${certDeckHTML()}
   </div>
 </section>
 
@@ -489,41 +573,360 @@ if (!reduced) {
   requestAnimationFrame(frame)
 }
 
+/* ---- v8 auto-sliding shelves -------------------------------------------
+   A native horizontal scroller with the shelf cloned once on each side,
+   so the loop is seamless: whenever a move lands in a clone, the
+   scroller is quietly shifted back by exactly one shelf-width — the
+   pixels are identical, so nobody ever sees a jump. Autoplay steps one
+   card at a time, only while the shelf is on screen, and it pauses for
+   hover, touch, drag, keyboard focus and manual arrows, resuming after
+   a few idle seconds. Touch uses the browser's own scrolling (vertical
+   page scroll is never trapped); the mouse gets click-and-drag.
+   prefers-reduced-motion: no autoplay at all, manual browsing only. */
+let liveSliders = []
+const savedSliders = {}
+const destroySliders = () => { liveSliders.forEach((x) => x.destroy()); liveSliders = [] }
+
+function createSlider(root, { interval = 3800, delay = 0 } = {}) {
+  const name = root.dataset.slider
+  const viewport = root.querySelector('.slider-viewport')
+  const track = root.querySelector('.slider-track')
+  const dotsBox = root.querySelector('.slider-dots')
+  const count = root.querySelector('.slider-count')
+  const pad = 6
+  let items = [], positions = [], copyW = 0, index = 0, inView = false
+  let holdUntil = 0, timer = null, endTimer = null, resizeTimer = null
+  const reasons = new Set()
+  const hold = (ms = 6000) => { holdUntil = Math.max(holdUntil, Date.now() + ms) }
+  const base = () => (positions[0] ?? pad) - pad
+
+  const updateUI = () => {
+    count.innerHTML = `<b>${String(index + 1).padStart(2, '0')}</b><i>/ ${String(items.length).padStart(2, '0')}</i>`
+    ;[...dotsBox.children].forEach((d, i) => { d.classList.toggle('on', i === index); d.setAttribute('aria-current', i === index) })
+    root.dataset.index = index
+    savedSliders[name] = index
+  }
+  const measure = () => {
+    if (!items.length) return
+    positions = items.map((el) => el.offsetLeft)
+    copyW = positions[0] - track.children[0].offsetLeft
+  }
+  const normalize = () => {
+    if (!copyW) return
+    let x = viewport.scrollLeft
+    while (x >= base() + copyW - 2) x -= copyW
+    while (x < base() - 2) x += copyW
+    if (Math.abs(x - viewport.scrollLeft) > 1) viewport.scrollLeft = x
+  }
+  const nearest = () => {
+    const x = viewport.scrollLeft + pad
+    let best = 0
+    positions.forEach((pos, i) => { if (Math.abs(pos - x) < Math.abs(positions[best] - x)) best = i })
+    return best
+  }
+  const goTo = (i, dir = 0, smooth = true) => {
+    if (!items.length) return
+    normalize()
+    index = ((i % items.length) + items.length) % items.length
+    let target = positions[index] - pad
+    if (dir > 0 && target <= viewport.scrollLeft + 2) target += copyW
+    if (dir < 0 && target >= viewport.scrollLeft - 2) target -= copyW
+    viewport.scrollTo({ left: target, behavior: smooth && !reduced ? 'smooth' : 'instant' })
+    updateUI()
+  }
+  const step = (d) => goTo(index + d, d)
+
+  const cloneSet = () => items.map((el) => {
+    const c = el.cloneNode(true)
+    c.dataset.clone = '1'; c.setAttribute('aria-hidden', 'true'); c.removeAttribute('id')
+    c.tabIndex = -1
+    c.querySelectorAll('a,button,[tabindex]').forEach((n) => { n.tabIndex = -1 })
+    return c
+  })
+  const build = (start = 0) => {
+    items = [...track.children]
+    if (!items.length) return
+    track.prepend(...cloneSet()); track.append(...cloneSet())
+    track.querySelectorAll('img').forEach((im) => { im.draggable = false })
+    dotsBox.innerHTML = items.map((_, i) =>
+      `<button type="button" class="slider-dot" data-i="${i}" aria-label="Go to slide ${i + 1} of ${items.length}"></button>`).join('')
+    measure()
+    index = Math.min(Math.max(start, 0), items.length - 1)
+    viewport.scrollLeft = positions[index] - pad
+    updateUI()
+  }
+  const setItems = (html, start = 0) => { track.innerHTML = html; build(start) }
+
+  /* autoplay: one calm card at a time, only on screen, never while held */
+  const canPlay = () => !reduced && inView && !document.hidden && !reasons.size &&
+    Date.now() >= holdUntil && items.length > 1 && document.body.contains(root)
+  let nextDue = Date.now() + interval + delay
+  const tick = () => {
+    timer = setTimeout(tick, 450)
+    root.dataset.state = canPlay() ? 'playing' : 'paused'
+    if (!inView) { nextDue = Date.now() + interval; return }
+    if (canPlay() && Date.now() >= nextDue) { step(1); nextDue = Date.now() + interval }
+  }
+  timer = setTimeout(tick, 450)
+  const viewIO = new IntersectionObserver((es) => es.forEach((e) => {
+    inView = e.isIntersecting
+    root.dataset.state = canPlay() ? 'playing' : 'paused'
+  }), { threshold: 0.22 })
+  viewIO.observe(root)
+
+  root.addEventListener('mouseenter', () => { reasons.add('hover'); root.dataset.state = 'paused' })
+  root.addEventListener('mouseleave', () => { reasons.delete('hover'); hold(2200) })
+  root.addEventListener('focusin', () => reasons.add('focus'))
+  root.addEventListener('focusout', (e) => { if (!root.contains(e.relatedTarget)) { reasons.delete('focus'); hold(2200) } })
+  viewport.addEventListener('touchstart', () => hold(8000), { passive: true })
+  viewport.addEventListener('touchend', () => hold(6000), { passive: true })
+  viewport.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) hold(6000) }, { passive: true })
+  viewport.addEventListener('scroll', () => {
+    clearTimeout(endTimer)
+    endTimer = setTimeout(() => { normalize(); index = nearest(); updateUI() }, 150)
+  }, { passive: true })
+  viewport.addEventListener('keydown', (e) => {
+    const k = { ArrowRight: () => step(1), ArrowLeft: () => step(-1), Home: () => goTo(0), End: () => goTo(items.length - 1) }[e.key]
+    if (k) { e.preventDefault(); hold(); k() }
+  })
+  root.querySelectorAll('.slider-btn').forEach((b) =>
+    b.addEventListener('click', () => { hold(); step(+b.dataset.dir) }))
+  dotsBox.addEventListener('click', (e) => {
+    const d = e.target.closest('.slider-dot'); if (d) { hold(); goTo(+d.dataset.i) }
+  })
+
+  /* mouse drag (touch already scrolls natively); a real drag never
+     turns into a click on the card underneath */
+  let drag = null, suppressClick = false
+  viewport.addEventListener('pointerdown', (e) => {
+    hold(8000)
+    if (e.pointerType !== 'mouse' || e.button !== 0) return
+    drag = { x: e.clientX, left: viewport.scrollLeft, moved: false }
+  })
+  viewport.addEventListener('pointermove', (e) => {
+    if (!drag) return
+    const dx = e.clientX - drag.x
+    if (Math.abs(dx) > 6 && !drag.moved) { drag.moved = true; viewport.classList.add('dragging'); viewport.setPointerCapture(e.pointerId) }
+    if (drag.moved) viewport.scrollLeft = drag.left - dx
+  })
+  const endDrag = () => {
+    if (!drag) return
+    const moved = drag.moved; drag = null
+    viewport.classList.remove('dragging'); hold()
+    if (moved) {
+      suppressClick = true; setTimeout(() => { suppressClick = false }, 80)
+      const x = viewport.scrollLeft + pad
+      const all = [...track.children].map((el) => el.offsetLeft)
+      const t = all.reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) ? b : a), all[0])
+      viewport.scrollTo({ left: t - pad, behavior: reduced ? 'instant' : 'smooth' })
+    }
+  }
+  viewport.addEventListener('pointerup', endDrag)
+  viewport.addEventListener('pointercancel', endDrag)
+  viewport.addEventListener('click', (e) => { if (suppressClick) { e.preventDefault(); e.stopPropagation() } }, true)
+  const onResize = () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { measure(); viewport.scrollLeft = positions[index] - pad }, 160) }
+  addEventListener('resize', onResize)
+
+  build(savedSliders[name] || 0)
+  const api = { setItems, goTo, step, destroy: () => { clearTimeout(timer); clearTimeout(endTimer); viewIO.disconnect(); removeEventListener('resize', onResize) } }
+  liveSliders.push(api)
+  return api
+}
+
+/* ---- the certificate deck: click it and the top card is dealt away --- */
+function bindCertDeck() {
+  const deck = document.querySelector('#certDeck')
+  if (!deck) return
+  const cards = [...deck.querySelectorAll('.deck-card')]
+  const title = document.querySelector('#deckTitle')
+  const count = document.querySelector('#deckCount')
+  const viewLink = document.querySelector('#deckView')
+  const dots = [...document.querySelectorAll('#deckDots .slider-dot')]
+  let order = cards.map((_, i) => i) // order[0] is the card on top
+  let busy = false
+  const poses = [
+    'translate(0,0) rotate(-1.2deg)',
+    'translate(26px,-12px) rotate(3.4deg) scale(.985)',
+    'translate(-22px,-20px) rotate(-5deg) scale(.97)',
+    'translate(40px,-28px) rotate(7.5deg) scale(.955)',
+    'translate(-36px,-34px) rotate(-9deg) scale(.94)',
+  ]
+  const apply = () => {
+    order.forEach((cardI, depth) => {
+      const el = cards[cardI]
+      el.style.transform = poses[Math.min(depth, poses.length - 1)]
+      el.style.zIndex = cards.length - depth
+      el.style.opacity = depth < poses.length ? 1 : 0
+      el.classList.toggle('top', depth === 0)
+      el.setAttribute('aria-hidden', depth !== 0)
+    })
+    const i = order[0], c = collections.certificates.items[i]
+    title.textContent = c.title
+    count.textContent = `${String(i + 1).padStart(2, '0')} / ${cards.length}`
+    viewLink.href = routeFor('certificates', c)
+    viewLink.setAttribute('aria-label', `View certificate: ${c.title}`)
+    dots.forEach((d, j) => d.classList.toggle('on', j === i))
+    deck.dataset.top = i
+  }
+  const deal = async (mutate, dir = 1) => {
+    if (busy) return
+    busy = true
+    const top = cards[order[0]]
+    if (!reduced && dir > 0) {
+      await top.animate([
+        { transform: poses[0] },
+        { transform: 'translate(-6%,-4%) rotate(-4deg) scale(1.03)', offset: 0.35 },
+        { transform: 'translate(-118%,6%) rotate(-17deg) scale(.96)', opacity: 0.85 },
+      ], { duration: 460, easing: 'cubic-bezier(.5,0,.75,.4)' }).finished.catch(() => {})
+    }
+    mutate(); apply()
+    if (!reduced && dir < 0) {
+      cards[order[0]].animate([
+        { transform: 'translate(-118%,6%) rotate(-17deg) scale(.96)' },
+        { transform: poses[0] },
+      ], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' })
+    }
+    busy = false
+  }
+  const next = () => deal(() => order.push(order.shift()))
+  const prev = () => deal(() => order.unshift(order.pop()), -1)
+  const jump = (i) => { if (i !== order[0]) deal(() => { while (order[0] !== i) order.push(order.shift()) }) }
+  const shuffle = () => deal(() => {
+    const top = order[0]
+    do { order = cards.map((_, i) => i).sort(() => Math.random() - 0.5) } while (order[0] === top)
+  })
+  deck.addEventListener('click', next)
+  deck.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); next() }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prev() }
+  })
+  document.querySelector('#deckNext').addEventListener('click', next)
+  document.querySelector('#deckPrev').addEventListener('click', prev)
+  document.querySelector('#deckShuffle').addEventListener('click', shuffle)
+  dots.forEach((d) => d.addEventListener('click', () => jump(+d.dataset.i)))
+  apply()
+  /* first time the deck scrolls into view it fans itself out and settles,
+     like a dealer showing the cards — order untouched */
+  if (!reduced) {
+    const ioDeck = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return
+      ioDeck.disconnect()
+      order.slice(0, 5).forEach((cardI, depth) => {
+        cards[cardI].animate([
+          { transform: 'translate(0,26px) rotate(0deg) scale(.94)' },
+          { transform: `translate(${(depth - 2) * 74}px,${-Math.abs(depth - 2) * 10 - 14}px) rotate(${(depth - 2) * 11}deg)`, offset: 0.55 },
+          { transform: poses[depth] },
+        ], { duration: 1150, delay: depth * 70, easing: 'cubic-bezier(.22,1,.36,1)' })
+      })
+    }), { threshold: 0.35 })
+    ioDeck.observe(deck)
+  }
+}
+
+/* Paper-plane guide: position and trail come straight from scroll
+   progress, banking is damped scroll velocity. One rAF, transform and
+   stroke-dashoffset only, and it stops the moment the landing leaves. */
+let journeyRaf = null
+function bindJourney() {
+  const rail = document.querySelector('#journeyRail')
+  if (!rail || reduced) { rail?.remove(); return }
+  const plane = document.querySelector('#journeyPlane')
+  const trail = document.querySelector('#journeyTrail')
+  const dots = [...rail.querySelectorAll('.journey-dot')]
+  const len = trail.getTotalLength()
+  trail.style.strokeDasharray = `1 7`
+  let shown = 0, vel = 0, lastY = scrollY, stops = []
+  const place = () => {
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
+    stops = dots.map((d) => {
+      const el = document.getElementById(d.dataset.stop)
+      const k = el ? Math.min(1, Math.max(0, (el.offsetTop - innerHeight * 0.25) / max)) : 0
+      const pt = trail.getPointAtLength(len * k)
+      d.style.left = (pt.x / 44 * 100) + '%'; d.style.top = (pt.y / 600 * 100) + '%'
+      return k
+    })
+  }
+  place(); setTimeout(place, 900); addEventListener('resize', place)
+  const frame = () => {
+    if (!document.body.contains(rail)) { removeEventListener('resize', place); return }
+    journeyRaf = requestAnimationFrame(frame)
+    const max = Math.max(1, document.documentElement.scrollHeight - innerHeight)
+    const k = Math.min(1, Math.max(0, scrollY / max))
+    shown += (k - shown) * 0.09 // the plane glides after you, never snaps
+    vel += (((scrollY - lastY) || 0) - vel) * 0.08; lastY = scrollY
+    const pt = trail.getPointAtLength(len * shown)
+    const ahead = trail.getPointAtLength(Math.min(len, len * shown + 14))
+    const ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180 / Math.PI
+    const bank = Math.max(-26, Math.min(26, vel * 1.4))
+    plane.style.left = (pt.x / 44 * 100) + '%'
+    plane.style.top = (pt.y / 600 * 100) + '%'
+    plane.style.transform = `translate(-50%,-50%) rotate(${(ang - 18 + bank).toFixed(1)}deg)`
+    trail.style.strokeDashoffset = 0
+    trail.style.clipPath = `inset(0 0 ${((1 - shown) * 100).toFixed(2)}% 0)`
+    dots.forEach((d, i) => d.classList.toggle('passed', shown >= (stops[i] ?? 2) - 0.01))
+  }
+  journeyRaf = requestAnimationFrame(frame)
+}
+
 function bindLanding() {
   const clock = document.querySelector('#panelClock')
   const tick = () => { if (clock) clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false }) }
   tick(); clearInterval(clockTimer); clockTimer = setInterval(tick, 10000)
   document.querySelectorAll('[data-count]').forEach(countUp)
 
-  const music = document.querySelector('#musicWindow'), musicBtn = document.querySelector('#musicBtn')
-  musicBtn.addEventListener('click', () => {
-    const paused = music.classList.toggle('paused')
-    musicBtn.textContent = paused ? '▶' : '❚❚'
-    musicBtn.setAttribute('aria-label', paused ? 'Spin the CD again' : 'Pause the spinning CD')
+  /* Real sound: Apple's official preview of Love Options, streamed only
+     when the visitor presses play — never autoplayed, never bundled.
+     The CD and equalizer follow the audio element's own events. */
+  const music = document.querySelector('#musicWindow')
+  const musicBtn = document.querySelector('#musicBtn')
+  const musicState = document.querySelector('#musicState')
+  const audio = document.querySelector('#trackAudio')
+  audio.volume = 0.7
+  const setMusicUI = (playing, label) => {
+    music.classList.toggle('playing', playing)
+    musicBtn.textContent = playing ? '❚❚' : '▶'
+    musicBtn.setAttribute('aria-pressed', playing)
+    musicBtn.setAttribute('aria-label', playing
+      ? 'Pause Love Options by BESTie'
+      : 'Play the official preview of Love Options by BESTie')
+    musicState.textContent = label || (playing ? 'now spinning ♡' : 'press play ♡')
+  }
+  audio.addEventListener('playing', () => setMusicUI(true))
+  audio.addEventListener('pause', () => setMusicUI(false))
+  audio.addEventListener('ended', () => { audio.currentTime = 0; setMusicUI(false, 'play it again ♡') })
+  audio.addEventListener('error', () => setMusicUI(false, 'preview unavailable'))
+  musicBtn.addEventListener('click', async () => {
+    if (!audio.paused) return audio.pause()
+    musicState.textContent = 'loading preview…'
+    try { await audio.play() } catch { setMusicUI(false, 'preview unavailable') }
   })
 
-  /* Folder filter: a plain grid, so a click shows that category in the
-     same frame — no arrows, no scrolling, nothing to get stuck. */
+  /* The shelves: experience lingers longest, folders and trophies drift
+     a little quicker, all of them calm enough to read. */
+  destroySliders()
+  const sliders = {
+    experience: createSlider(document.querySelector('[data-slider="experience"]'), { interval: 4600 }),
+    projects: createSlider(document.querySelector('[data-slider="projects"]'), { interval: 3600, delay: 700 }),
+    trophies: createSlider(document.querySelector('[data-slider="trophies"]'), { interval: 4000, delay: 1400 }),
+  }
+  bindCertDeck()
+  bindJourney()
+
+  /* Folder filter: the shelf is rebuilt with that category in the very
+     same frame as the click — no hidden cards, no arrows to press, and
+     autoplay simply carries on with the new folders. */
   const buttons = [...document.querySelectorAll('.filter-btn')]
-  const cards = [...document.querySelectorAll('.folder-card')]
-  const applyFilter = (f, animate = true) => {
+  const applyFilter = (f) => {
     currentFilter = f
     buttons.forEach((b) => { const on = b.dataset.filter === f; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on) })
-    let shown = 0
-    cards.forEach((c) => {
-      const show = f === 'All' || c.dataset.category === f
-      c.hidden = !show
-      if (show) {
-        c.style.setProperty('--d', (shown % 3) * 70 + Math.floor(shown / 3) * 40 + 'ms')
-        shown++
-        c.classList.add('in')
-        if (animate && !reduced) { c.classList.remove('filter-pop'); void c.offsetWidth; c.classList.add('filter-pop') }
-      }
-    })
-    document.querySelector('#filterEmpty').hidden = shown > 0
+    sliders.projects.setItems(projectCardsHTML(f), 0)
+    document.querySelector('#filterEmpty').hidden = projectItemsFor(f).length > 0
+    const vp = document.querySelector('[data-slider="projects"] .slider-viewport')
+    if (!reduced) vp.animate(
+      [{ transform: 'translateY(16px)', opacity: 0.35 }, { transform: 'none', opacity: 1 }],
+      { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' })
   }
   buttons.forEach((b) => b.addEventListener('click', () => applyFilter(b.dataset.filter)))
-  if (currentFilter !== 'All') applyFilter(currentFilter, false)
 }
 
 function bindDetail() {
@@ -573,7 +976,7 @@ function render() {
   if (m) {
     const [, type, slug] = m
     const item = collections[type]?.items.find((x) => x.slug === slug)
-    currentView = 'detail'
+    currentView = 'detail'; destroySliders()
     view.innerHTML = item ? detailHTML(type, item) : notFoundHTML()
     document.title = item ? `${item.title} — Na's Portofolio` : "Na's Portofolio — Syabina Nur Pajriyanti"
     scrollTo({ top: 0, behavior: 'instant' })
