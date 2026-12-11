@@ -985,3 +985,149 @@ footer{color:#ff8fc7}
   .deco>*{will-change:auto}
   .scroll-progress{display:none}
 }
+
+/* ==== v6: Experience before Projects, and liquid-chrome bubble display
+   type. Cherry Bomb One (open-source, via Fontsource) — the fattest,
+   most inflated free bubble face that stays readable in long titles —
+   dressed in original CSS: the glyphs themselves are the thick noir
+   outline, ::before paints the iridescent magenta-to-ice fill, ::after
+   adds the glossy white rim light and, on the hero, the shine sweep.
+   Title case, like liquid lettering, not racing caps. Body text, card
+   titles, labels and OS title bars stay clean and readable. ==== */
+h1,.section-head h2,.sub-head,.hud-brand,.detail-title,.contact-card h2,
+.trophy-card b,.start-btn,.pc-name b,.hero-stats b{
+  font-family:"Cherry Bomb One",Fredoka,sans-serif;font-weight:400;letter-spacing:.008em}
+.section-head h2,.s-projects .section-head h2,.s-journey .section-head h2,
+.detail-title,.contact-card h2,.trophy-card b,.pc-name b,.sub-head{
+  text-transform:none;background:none;-webkit-text-stroke:0;filter:none;
+  color:inherit;text-shadow:none}
+
+.liq{position:relative;z-index:0;display:inline-block;max-width:100%;
+  line-height:1.14;letter-spacing:.008em;color:#12000d;
+  -webkit-text-stroke:.17em #12000d;
+  filter:drop-shadow(.04em .06em 0 rgba(18,0,13,.9)) drop-shadow(0 .13em .15em rgba(20,0,40,.30))}
+/* iridescent fill: white-hot top edge, magenta body, violet waist,
+   ice-blue melt at the feet — sized per line so wrapped titles keep
+   the full melt on every line */
+.liq::before{content:attr(data-text);position:absolute;inset:0;
+  color:transparent;-webkit-text-stroke:0;
+  background:
+   radial-gradient(120% 55% at 14% 2%,rgba(255,255,255,.75),transparent 38%),
+   radial-gradient(80% 45% at 90% 100%,rgba(165,243,252,.65),transparent 55%),
+   linear-gradient(179deg,#fff 6%,#ffc7f1 13%,#ff5fd6 24%,#ff0090 38%,
+     #e600a8 50%,#a855f7 62%,#38bdf8 75%,#a5f3fc 87%,#087ea6 98%);
+  background-size:100% var(--liq-lh,1.14em),100% var(--liq-lh,1.14em),100% var(--liq-lh,1.14em);background-repeat:repeat-y;
+  -webkit-background-clip:text;background-clip:text}
+/* glossy plastic: a white rim stroke inside the noir outline, a bright
+   sheen along the top of each letter and a cyan bounce at the bottom;
+   the first layer is the parked shine sweep */
+.liq::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;
+  color:transparent;
+  background:
+   linear-gradient(105deg,transparent 38%,rgba(255,255,255,.95) 50%,transparent 62%),
+   linear-gradient(180deg,rgba(255,255,255,0) 4%,rgba(255,255,255,.95) 10%,
+     rgba(255,255,255,.35) 18%,rgba(255,255,255,0) 32%,rgba(255,255,255,0) 78%,
+     rgba(190,242,255,.85) 93%,rgba(255,255,255,.95) 99%);
+  background-size:260% 100%,100% var(--liq-lh,1.14em);background-position:130% 0,0 0;
+  background-repeat:no-repeat,repeat-y;
+  -webkit-background-clip:text;background-clip:text;
+  -webkit-text-stroke:.024em rgba(255,255,255,.95)}
+.liq-shine::after{animation:liqShine 4.6s ease-in-out infinite}
+.liq-shine-late::after{animation-delay:1.1s}
+@keyframes liqShine{0%,55%{background-position:130% 0,0 0}82%,100%{background-position:-70% 0,0 0}}
+
+/* hero name: one big melt, one smaller */
+h1{font-size:clamp(52px,5.6vw,80px);line-height:1.02;margin:6px 0 8px}
+h1 .liq{--liq-lh:1.07em;line-height:1.07}
+.name-line{align-items:center;gap:10px}
+.name-sub{font-size:.57em;display:inline-block;margin-top:.06em}
+.name-star{width:.55em;height:.55em;margin-top:0;fill:#bdefff;stroke:var(--noir);stroke-width:6.5}
+.head-star{fill:#bdefff;stroke:var(--noir);stroke-width:6.5}
+.sub-head .sparkle{fill:#bdefff;stroke:var(--noir);stroke-width:1.6;width:24px;height:24px}
+
+/* section + detail + contact titles, sized so the long ones still fit */
+.section-head h2{font-size:clamp(40px,5.4vw,68px);line-height:1.1;margin:16px 0 10px;min-width:0}
+.head-title{align-items:center}
+.head-star{margin-top:6px}
+.sub-head{font-size:clamp(27px,3.3vw,39px);line-height:1.15}
+.detail-title{font-size:clamp(31px,3.7vw,46px);line-height:1.14}
+.contact-card h2{font-size:clamp(33px,4.2vw,50px);line-height:1.14}
+.trophy-card b{font-size:clamp(22px,2.3vw,29px);line-height:1.16}
+.photo-window .pc-name b{font-size:28px;line-height:1.1}
+.pc-star{fill:#bdefff;stroke:var(--noir);stroke-width:7}
+.hero-stats b{color:var(--hot);font-size:24px;letter-spacing:.01em}
+
+/* navbar + start button join the bubble family, flat so they stay crisp
+   at small sizes on the magenta band */
+.hud-brand{text-transform:none;font-size:21px;letter-spacing:.01em;color:#fff;
+  text-shadow:2px 2px 0 var(--noir)}
+.hud-brand em{color:#a5f3fc}
+.start-btn{text-transform:none;letter-spacing:.01em;font-size:19px}
+
+/* title entrances still alternate sides in the new section order */
+.s-projects .section-head{--tx:-130px}
+.s-journey .section-head,.s-achievements .section-head{--tx:130px}
+
+@media(max-width:680px){
+  h1{font-size:clamp(50px,14.5vw,64px)}
+  .hud-brand{font-size:17px}
+  .section-head h2{font-size:clamp(36px,10.5vw,46px)}
+  .head-star{width:30px}
+  .s-projects .section-head{--tx:-70px}
+  .s-journey .section-head,.s-achievements .section-head{--tx:70px}
+  /* five taskbar apps now (Journey joined): compact so the clock stays */
+  .taskbar{gap:7px;padding:7px 8px}
+  .start-btn{padding:3px 13px 3px 6px;font-size:17px}
+  .start-btn-heart{width:30px;height:30px}
+  .task-apps{gap:5px}
+  .task-apps a{padding:6px 7px;border-radius:11px}
+  .task-apps a svg{width:23px;height:20px}
+  .task-tray{padding:6px 9px;font-size:11.5px;gap:5px}
+  .task-tray .heart{width:12px;height:12px}
+}
+@media(min-width:981px){
+  .desktop-main{gap:9px 30px;padding-top:13px;padding-bottom:11px}
+  .hero-stats{margin-top:12px}
+  .desktop{padding-top:68px}
+  .welcome-body{padding-bottom:14px}
+  .na-tv{margin-top:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  .liq-shine::after{animation:none}
+}
+
+/* v6.1: sub-heads stay put after racing in (the v5 reveal transform
+   out-ranked .reveal.in, so they slid back 96px once the animation
+   ended — obvious on phones), the TV spins Syabina's pick, and phones
+   drop the desktop icon row entirely: the three-dot menu already
+   carries every destination, CV included. */
+.sub-head.reveal.in{transform:none}
+.music-meta .track{font-family:Fredoka,Nunito,sans-serif;font-weight:600;font-size:16.5px;letter-spacing:.2px}
+.music-meta .track i{font-style:normal;color:#ff8fc7}
+@media(max-width:680px){
+  .desktop-icons{display:none}
+  .desktop-screen{grid-template-rows:1fr auto}
+  .desktop-main{padding-top:20px}
+}
+
+/* v6.2 filter bug, found by Syabina on her phone: the v4 slider rule
+   .slider .quest{display:flex} sits after .project-card[hidden] with
+   equal specificity, so filtered-out cards never actually hid — the
+   arrows merely scrolled to the chosen category in place. Hidden
+   wins again, with room to spare. */
+.slider .project-card[hidden]{display:none}
+
+/* v6.3: the training shelf inside the MAXY detail page */
+.training-inside{margin-top:14px}
+.training-head{margin:56px 0 14px}
+.training-intro{color:#ffe0f1;font-weight:800;font-size:16.5px;max-width:760px;margin-bottom:28px}
+.training-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.training-card{display:flex;flex-direction:column;text-decoration:none;
+  animation:detailIn .7s cubic-bezier(.2,1.45,.34,1) var(--d,0ms) backwards}
+.training-card .card-body{display:flex;flex-direction:column;flex:1}
+.training-card:hover{transform:translateY(-8px) rotate(-.6deg);
+  box-shadow:9px 11px 0 rgba(23,0,15,.92),0 24px 40px rgba(160,0,90,.3)}
+.training-card{transition:transform .42s var(--ease),box-shadow .42s}
+@media(max-width:980px){.training-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:680px){.training-grid{grid-template-columns:1fr}.training-head{margin:44px 0 12px}}
+.training-head .sparkle{rotate:none;scale:1}

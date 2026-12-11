@@ -1,4 +1,4 @@
-import '@fontsource/racing-sans-one/400.css'
+import '@fontsource/cherry-bomb-one/400.css'
 import '@fontsource/archivo/500.css'
 import '@fontsource/archivo/700.css'
 import '@fontsource/archivo/800.css'
@@ -15,6 +15,11 @@ import './style.css'
 import { profile, mlProjects, projects, experience, trainingQuests, organisations, certificates } from './data.js'
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+/* v6 liquid-chrome bubble display type: the span itself is the thick noir
+   outline, ::before paints the iridescent pink-to-ice fill, ::after the
+   glossy rim light (plus the shine sweep on .liq-shine). Original CSS
+   treatment around Cherry Bomb One (open-source, Fontsource). */
+const liq = (t, cls = '') => `<span class="liq ${cls}" data-text="${esc(t)}">${esc(t)}</span>`
 const sparkle = (cls = '') => `<svg class="sparkle ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0c1 7 2.4 9.4 12 12-9.6 2.6-11 5-12 12C11 17 9.6 14.6 0 12 9.6 9.4 11 7 12 0z"/></svg>`
 const heart = (cls = '') => `<svg class="heart ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8.5-5.6-10.3-10C.2 7.2 2.6 3.5 6.4 3.5c2.2 0 4 1.2 5.6 3.2 1.6-2 3.4-3.2 5.6-3.2 3.8 0 6.2 3.7 4.7 7.5C20.5 15.4 12 21 12 21z"/></svg>`
 const bow = (cls = '') => `<svg class="bow ${cls}" viewBox="0 0 48 28" aria-hidden="true"><path d="M22 14C12 3 2 2 2 10c0 7 9 8 20 4zm4 0c10-11 20-12 20-4 0 7-9 8-20 4z"/><circle cx="24" cy="14" r="5.5"/><path d="M20 18l-4 8 6-2 3 4-1-9zm8 0l4 8-6-2-3 4 1-9z"/></svg>`
@@ -68,7 +73,7 @@ const deco = (seed) => `<div class="deco" aria-hidden="true">
 const sectionHead = (file, name, sub) => `
   <header class="section-head reveal">
     <span class="file-chip">${sparkle()} ${esc(file)}</span>
-    <div class="head-title"><h2>${esc(name)}</h2>${outlineStar('head-star')}</div><p>${esc(sub)}</p>
+    <div class="head-title"><h2>${liq(name)}</h2>${outlineStar('head-star')}</div><p>${esc(sub)}</p>
   </header>`
 
 /* ---- one Projects collection, plus detail-page collections ---- */
@@ -81,10 +86,10 @@ const allProjects = [
 const projectFilters = ['All', 'Machine Learning', 'Automation', 'Web Apps', 'UI/UX']
 const withSlug = (items) => items.map((x) => ({ ...x, slug: slugify(x.title) }))
 const collections = {
-  projects: { label: 'Projects', section: 'projects', file: '02_projects', items: withSlug(allProjects) },
-  experience: { label: 'Experience', section: 'journey', file: '03_journey', items: withSlug(experience) },
-  training: { label: 'Training & Curriculum', section: 'journey', file: '03_journey', items: withSlug(trainingQuests) },
-  organisations: { label: 'Organisations', section: 'journey', file: '03_journey', items: withSlug(organisations) },
+  projects: { label: 'Projects', section: 'projects', file: '03_projects', items: withSlug(allProjects) },
+  experience: { label: 'Experience', section: 'journey', file: '02_journey', items: withSlug(experience) },
+  training: { label: 'Training & Curriculum', section: 'journey', file: '02_journey', items: withSlug(trainingQuests) },
+  organisations: { label: 'Organisations', section: 'journey', file: '02_journey', items: withSlug(organisations) },
   certificates: {
     label: 'Achievements & Certificates', section: 'achievements', file: '04_achievements',
     items: withSlug(certificates.map(([title, img]) => ({ title, img }))),
@@ -108,7 +113,7 @@ const projectCard = (x, i) => `
 const journeyCard = (type) => (x, i) => `
 <a class="window quest click-card reveal" style="--d:${(i % 3) * 70}ms" href="${routeFor(type, x)}" aria-label="${esc(x.title)} — view details">
   ${titleBar(`${type}_${String(i + 1).padStart(2, '0')}.jpg`, 'tb-soft')}
-  <div class="quest-media"><img src="${x.img}" alt="${esc(x.title)}" loading="lazy"></div>
+  <div class="quest-media"><img src="${x.img}" alt="${esc(x.title)}" loading="lazy">${type === 'experience' && /MAXY/.test(x.employer || '') ? `<span class="sticker sticker-cat">${collections.training.items.length} trainings inside ♡</span>` : ''}</div>
   <div class="card-body">
     ${x.period ? `<p class="period">${esc(x.period)}</p>` : ''}
     <h3>${esc(x.title)}</h3>
@@ -121,6 +126,9 @@ const journeyCard = (type) => (x, i) => `
 const achievements = [
   { big: '32,000+', label: 'MSMEs in one ASEAN applied-AI program', href: routeFor('training', findItem('training', 'ASEAN')) },
   { big: 'JUTIF + SENIKO', label: 'DINA capstone published, then presented', href: routeFor('projects', findItem('projects', 'DINA')) },
+  // Syabina's YBM PLN scholarship, 2023–2024: no certificate exists,
+  // so no certificate entry and no detail page — just the trophy.
+  { big: 'YBM PLN', label: 'scholarship recipient · 2023–2024' },
   { big: '20 people · +40%', label: 'team led and engagement grown at BEM FT UCA', href: routeFor('organisations', findItem('organisations', 'Communication')) },
   { big: '85%', label: 'improvement in student understanding, Coding Studio', href: routeFor('training', findItem('training', 'Programming & Game')) },
 ]
@@ -144,7 +152,7 @@ const slider = (id, label, cards, cls = '') => `
 </div>`
 
 const desktopIcons = [
-  ['folder', 'About Na', '#about'], ['cd', 'Projects', '#projects'], ['star', 'Journey', '#journey'],
+  ['folder', 'About Na', '#about'], ['star', 'Journey', '#journey'], ['cd', 'Projects', '#projects'],
   ['trophy', 'Achievements', '#achievements'], ['mail', 'Contact', '#contact'], ['doc', 'CV.pdf', '/CV-Syabina.pdf'],
 ]
 
@@ -173,6 +181,28 @@ const detailMeta = (type, x) => {
   return rows.length ? `<dl class="detail-meta">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''
 }
 
+/* v6.3: Training & Curriculum lives inside the MAXY window now — no
+   separate Journey slider. Every item keeps its own detail page and
+   its original program / role label exactly as the data states it. */
+const maxyItem = () => collections.experience.items.find((x) => /MAXY/.test(x.employer || ''))
+const trainingInsideHTML = () => `
+    <section class="training-inside" id="trainingInside" aria-label="Training and curriculum inside MAXY Academy">
+      <h2 class="sub-head training-head">${sparkle()} ${liq('Training & Curriculum')}</h2>
+      <p class="training-intro">Eleven training and curriculum windows from this chapter — applied AI, automation, and data programs for ministries, MSMEs, schools, and business teams. Tap any window for its full story; each one keeps its original program label.</p>
+      <div class="training-grid">
+        ${collections.training.items.map((t, j) => `
+        <a class="window quest click-card training-card" style="--d:${(j % 3) * 80}ms" href="${routeFor('training', t)}" aria-label="${esc(t.title)} — view details">
+          ${titleBar(`training_${String(j + 1).padStart(2, '0')}.jpg`, 'tb-soft')}
+          <div class="quest-media"><img src="${t.img}" alt="${esc(t.title)}" loading="lazy"></div>
+          <div class="card-body">
+            <h3>${esc(t.title)}</h3>
+            ${t.role ? `<p class="role">${esc(t.role)}</p>` : ''}
+            <p class="desc clamp">${esc(t.desc)}</p>${viewDetails}
+          </div>
+        </a>`).join('')}
+      </div>
+    </section>`
+
 const detailHTML = (type, x) => {
   const col = collections[type]
   const i = col.items.indexOf(x)
@@ -183,7 +213,9 @@ const detailHTML = (type, x) => {
 <main class="detail-page">
   ${deco(9)}
   <div class="wrap detail-wrap">
-    <button class="btn btn-chrome detail-back" type="button" data-section="${col.section}"><span aria-hidden="true">←</span> Back to ${esc(col.label)}</button>
+    ${type === 'training'
+      ? `<a class="btn btn-chrome detail-back" href="${routeFor('experience', maxyItem())}" data-to-training><span aria-hidden="true">←</span> Back to MAXY Academy</a>`
+      : `<button class="btn btn-chrome detail-back" type="button" data-section="${col.section}"><span aria-hidden="true">←</span> Back to ${esc(col.label)}</button>`}
     <article class="window detail-window">
       ${titleBar(`${col.file}/${x.slug}.exe`)}
       <div class="detail-inner">
@@ -196,7 +228,7 @@ const detailHTML = (type, x) => {
         <div class="card-body detail-body">
           <span class="file-chip">${sparkle()} ${esc(col.label)} · ${i + 1} of ${col.items.length}</span>
           ${x.badges ? `<div class="badges detail-badges">${x.badges.map((b) => `<span>${sparkle()}${esc(b)}</span>`).join('')}</div>` : ''}
-          <h1 class="detail-title">${esc(x.title)}</h1>
+          <h1 class="detail-title">${liq(x.title)}</h1>
           ${x.period ? `<p class="period">${esc(x.period)}</p>` : ''}
           ${x.employer ? `<p class="role detail-role">${esc(x.employer)}</p>` : ''}
           ${x.role ? `<p class="role detail-role">${esc(x.role)}</p>` : ''}
@@ -209,6 +241,7 @@ const detailHTML = (type, x) => {
         </div>
       </div>
     </article>
+    ${type === 'experience' && x === maxyItem() ? trainingInsideHTML() : ''}
     <nav class="detail-nav" aria-label="More ${esc(col.label)}">
       ${prev ? `<a class="window detail-step" href="${routeFor(type, prev)}"><span>← Previous</span><b>${esc(prev.title)}</b></a>` : '<span></span>'}
       ${next ? `<a class="window detail-step next" href="${routeFor(type, next)}"><span>Next →</span><b>${esc(next.title)}</b></a>` : '<span></span>'}
@@ -224,7 +257,7 @@ const notFoundHTML = () => `
     <div class="window detail-window">${titleBar('oops.exe')}
       <div class="card-body big-pad">
         <span class="file-chip">${sparkle()} file not found</span>
-        <h1 class="detail-title">That window floated away ♡</h1>
+        <h1 class="detail-title">${liq('That window floated away ♡')}</h1>
         <p class="desc big">The page you asked for is not on this little desktop.</p>
         <a class="btn btn-jelly detail-ext" href="#home">Back to the desktop</a>
       </div>
@@ -260,11 +293,12 @@ const landingHTML = () => `
         ${titleBar('welcome_to_na_world.exe')}
         <div class="welcome-body">
           <p class="hero-kicker">${sparkle()} HELLO, I AM · TANGERANG, INDONESIA ${sparkle()}</p>
-          <h1><span class="name-line"><span class="name-pink shine" data-text="SYABINA">SYABINA</span>${outlineStar('name-star')}</span><br><span class="name-chrome shine" data-text="NUR PAJRIYANTI">NUR PAJRIYANTI</span></h1>
+          <h1><span class="name-line">${liq('Syabina', 'liq-shine')}${outlineStar('name-star')}</span><br><span class="name-sub">${liq('Nur Pajriyanti', 'liq-shine liq-shine-late')}</span></h1>
           <p class="hero-roles">${profile.roles.map(esc).join(' <i>♡</i> ')}</p>
-          <p class="hero-sub">I build machine-learning apps, automations, and AI training people can actually use. Double-click around my little desktop — all seventeen projects live in one shiny folder.</p>
+          <p class="hero-sub">I build machine-learning apps, automations, and AI training people can actually use. Double-click around my little desktop — the journey first, then all seventeen projects in one shiny folder.</p>
           <div class="hero-cta">
-            <a class="btn btn-jelly" href="#projects">Open projects ${heart()}</a>
+            <a class="btn btn-jelly" href="#journey">Open experience ${heart()}</a>
+            <a class="btn btn-chrome" href="#projects">Projects</a>
             <a class="btn btn-chrome" href="/CV-Syabina.pdf" target="_blank" rel="noopener">Download CV</a>
           </div>
           <ul class="hero-stats">
@@ -282,7 +316,7 @@ const landingHTML = () => `
         ${bow('photo-bow')}
         <div class="player-photo"><img src="/img/ina.png" alt="Syabina Nur Pajriyanti" fetchpriority="high"></div>
         <figcaption class="player-card">
-          <span class="pc-name"><b>SYABINA</b>${outlineStar('pc-star')}</span>
+          <span class="pc-name"><b>${liq('Syabina')}</b>${outlineStar('pc-star')}</span>
           <span class="pc-rows">
             <i><em>CLASS</em>AI Developer</i>
             <i><em>GPA</em>3.79 / 4.00</i>
@@ -294,10 +328,10 @@ const landingHTML = () => `
 
       <div class="window music-window na-tv reveal" style="--d:480ms" id="musicWindow">
         <span class="tv-antennas" aria-hidden="true"><i></i><i></i></span>
-        ${titleBar('na_tv_2000.mp3', 'tb-soft')}
+        ${titleBar('love_options.mp3', 'tb-soft')}
         <div class="music-body">
           <span class="cd" aria-hidden="true"><i></i></span>
-          <div class="music-meta"><b>now spinning</b><span>machine learning &amp; automation mix</span>
+          <div class="music-meta"><b>now spinning ♡</b><span class="track">love options <i>— bestie</i></span>
             <span class="eq" aria-hidden="true">${'<i></i>'.repeat(9)}</span>
           </div>
           <button class="music-btn" id="musicBtn" type="button" aria-label="Pause the spinning CD">❚❚</button>
@@ -314,6 +348,7 @@ const landingHTML = () => `
       <button class="start-btn" id="startBtn" type="button" aria-haspopup="true" aria-expanded="false"><span class="start-btn-heart" aria-hidden="true">${heart()}</span>Na</button>
       <nav class="task-apps" aria-label="Taskbar">
         <a class="on" href="#home">${icon('photo')}<span>Home</span></a>
+        <a href="#journey">${icon('star')}<span>Journey</span></a>
         <a href="#projects">${icon('cd')}<span>Projects</span></a>
         <a href="#achievements">${icon('trophy')}<span>Achievements</span></a>
         <a href="#contact">${icon('mail')}<span>Contact</span></a>
@@ -348,10 +383,23 @@ const landingHTML = () => `
   </div>
 </section>
 
+<section class="section s-journey" id="journey">
+  ${deco(5)}
+  <div class="wrap">
+    ${sectionHead('02_journey.log', 'Experience & Journey', 'Work across Indonesia and ASEAN, and the organisations along the way — the training and curriculum windows live inside the MAXY card. Every window opens its own page.')}
+    <h3 class="sub-head reveal">${sparkle()} ${liq('Work Experience')}</h3>
+    ${slider('experience', 'Experience', collections.experience.items.map(journeyCard('experience')).join(''), 'slider-wide')}
+
+
+    <h3 class="sub-head reveal">${sparkle()} ${liq('Organisations')}</h3>
+    ${slider('organisations', 'Organisations', collections.organisations.items.map(journeyCard('organisations')).join(''), 'slider-wide')}
+  </div>
+</section>
+
 <section class="section s-projects" id="projects">
   ${deco(3)}
   <div class="wrap">
-    ${sectionHead('02_projects/', 'Projects', 'Seventeen projects in one shiny folder — machine learning, automation, web apps, and UI/UX. Tap a window for the full story, real numbers included.')}
+    ${sectionHead('03_projects/', 'Projects', 'Seventeen projects in one shiny folder — machine learning, automation, web apps, and UI/UX. Tap a window for the full story, real numbers included.')}
     <div class="filter-bar reveal" role="group" aria-label="Filter projects">
       ${projectFilters.map((f) => `<button class="filter-btn${f === 'All' ? ' on' : ''}" type="button" data-filter="${esc(f)}" aria-pressed="${f === 'All'}">${f === 'All' ? 'All ♡' : esc(f)}<i>${f === 'All' ? collections.projects.items.length : collections.projects.items.filter((x) => x.category === f).length}</i></button>`).join('')}
     </div>
@@ -360,27 +408,17 @@ const landingHTML = () => `
   </div>
 </section>
 
-<section class="section s-journey" id="journey">
-  ${deco(5)}
-  <div class="wrap">
-    ${sectionHead('03_journey.log', 'Experience & Journey', 'Work, training across Indonesia and ASEAN, and the organisations along the way. Every window opens its own page.')}
-    <h3 class="sub-head reveal">${sparkle()} Work Experience</h3>
-    ${slider('experience', 'Experience', collections.experience.items.map(journeyCard('experience')).join(''), 'slider-wide')}
-
-    <h3 class="sub-head reveal">${sparkle()} Training &amp; Curriculum</h3>
-    ${slider('training', 'Training and curriculum', collections.training.items.map(journeyCard('training')).join(''))}
-
-    <h3 class="sub-head reveal">${sparkle()} Organisations</h3>
-    ${slider('organisations', 'Organisations', collections.organisations.items.map(journeyCard('organisations')).join(''), 'slider-wide')}
-  </div>
-</section>
-
 <section class="section s-achievements" id="achievements">
   ${deco(7)}
   <div class="wrap">
     ${sectionHead('04_achievements/', 'Achievements & Certificates', 'The trophy shelf: numbers that came from real programs, and sixteen certificates, each with its own window.')}
-    ${slider('trophies', 'Achievement highlights', achievements.map((a, i) => `<a class="window trophy-card click-card reveal" style="--d:${i * 70}ms" href="${a.href}"><span class="trophy-ico">${icon('trophy')}</span><b>${esc(a.big)}</b><span>${esc(a.label)}</span><span class="view-details">Open the story ${heart()}</span></a>`).join(''), 'slider-trophy')}
-    <h3 class="sub-head reveal">${sparkle()} Certificate Shelf — ${collections.certificates.items.length} Certificates</h3>
+    ${slider('trophies', 'Achievement highlights', achievements.map((a, i) => {
+      const inner = `<span class="trophy-ico">${icon('trophy')}</span><b>${liq(a.big)}</b><span>${esc(a.label)}</span><span class="view-details">${a.href ? `Open the story ${heart()}` : `trophy only, no certificate ${heart()}`}</span>`
+      return a.href
+        ? `<a class="window trophy-card click-card reveal" style="--d:${i * 70}ms" href="${a.href}">${inner}</a>`
+        : `<div class="window trophy-card reveal" style="--d:${i * 70}ms">${inner}</div>`
+    }).join(''), 'slider-trophy')}
+    <h3 class="sub-head reveal">${sparkle()} ${liq(`Certificate Shelf — ${collections.certificates.items.length} Certificates`)}</h3>
     ${slider('certificates', 'Certificates', collections.certificates.items.map((c, i) => `<a class="cert click-card reveal" style="--d:${(i % 4) * 50}ms" href="${routeFor('certificates', c)}" aria-label="${esc(c.title)} — view details"><img src="${c.img}" alt="${esc(c.title)} certificate" loading="lazy"><span class="cert-cap">${heart()}${esc(c.title)}</span><span class="view-details cert-view">View details</span></a>`).join(''), 'slider-certs')}
   </div>
 </section>
@@ -402,7 +440,7 @@ const landingHTML = () => `
       ${titleBar('send_na_a_message.exe')}
       <div class="card-body big-pad">
         <span class="file-chip">${sparkle()} you have 1 new message</span>
-        <h2>Let's build the next thing together</h2>
+        <h2>${liq("Let's build the next thing together")}</h2>
         <p class="desc big">Open to AI Developer, Software Engineer, and Generative AI roles — and to training teams who want AI that survives contact with real work.</p>
         <div class="contact-links">
           <a class="btn btn-jelly" href="mailto:${profile.email}">✉ ${profile.email}</a>
@@ -422,13 +460,14 @@ const landingHTML = () => `
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
 const view = document.querySelector('#view')
-const landingSections = ['home', 'about', 'projects', 'journey', 'achievements', 'contact']
+const landingSections = ['home', 'about', 'journey', 'projects', 'achievements', 'contact']
 let currentView = ''
 let currentFilter = 'All'
 let savedScroll = null
 let savedSliders = {}
 let sliderCtl = {}
 let clockTimer = null
+let pendingTraining = false
 history.scrollRestoration = 'manual'
 
 const io = new IntersectionObserver(
@@ -680,7 +719,9 @@ function bindLanding() {
     })
     document.querySelector('#filterEmpty').hidden = shown > 0
     const ctl = sliderCtl.projects
-    if (ctl) { ctl.vp.scrollLeft = 0; requestAnimationFrame(() => ctl.update()) }
+    // land on the first card of the new category in the same frame:
+    // instant reset (no smooth glide, no snap fight), counter + progress now
+    if (ctl) { ctl.vp.scrollTo({ left: 0, behavior: 'instant' }); ctl.update() }
   }
   buttons.forEach((b) => b.addEventListener('click', () => applyFilter(b.dataset.filter)))
   if (currentFilter !== 'All') applyFilter(currentFilter, false)
@@ -695,7 +736,8 @@ function bindDetail() {
       setTimeout(() => { main.src = t.dataset.src; main.classList.remove('swap') }, reduced ? 0 : 160)
     }))
   })
-  document.querySelector('.detail-back')?.addEventListener('click', (e) => {
+  document.querySelector('[data-to-training]')?.addEventListener('click', () => { pendingTraining = true })
+  document.querySelector('button.detail-back')?.addEventListener('click', (e) => {
     const section = e.currentTarget.dataset.section
     location.hash = '#' + section // router restores the saved landing scroll
   })
@@ -772,6 +814,7 @@ function render() {
     document.title = item ? `${item.title} — Na's Portofolio` : "Na's Portofolio — Syabina Nur Pajriyanti"
     scrollTo({ top: 0, behavior: 'instant' })
     bindDetail()
+    if (pendingTraining) { pendingTraining = false; document.getElementById('trainingInside')?.scrollIntoView({ behavior: 'instant' }) }
     return
   }
   const section = landingSections.includes(hash.slice(1)) ? hash.slice(1) : 'home'
