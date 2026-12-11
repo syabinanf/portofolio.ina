@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" fill="none">
+  <defs>
+    <linearGradient id="background" x1="86" y1="42" x2="853" y2="612" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#16134A"/>
+      <stop offset="1" stop-color="#35115D"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="206" y1="147" x2="754" y2="477" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#111C4B"/>
+      <stop offset="1" stop-color="#283E83"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="640" rx="36" fill="url(#background)"/>
+  <circle cx="786" cy="139" r="52" fill="#F8D56A"/>
+  <rect x="122" y="106" width="716" height="408" rx="28" fill="#100E32" stroke="#8878FF" stroke-width="8"/>
+  <rect x="151" y="135" width="658" height="350" rx="12" fill="url(#screen)"/>
+  <path d="M151 380h658v105H151z" fill="#20315E"/>
+  <path d="M151 425h114v60H151zm228-39h117v99H379zm292 18h138v81H671z" fill="#77E3C0"/>
+  <path d="M189 361h48v48h-48zm97-56h48v48h-48zm326 28h48v48h-48z" fill="#F8D56A"/>
+  <path d="M494 350h48v48h-48zm-16 48h80v16h-80z" fill="#FF738F"/>
+  <path d="M346 270h72v24h-72zm24-24h24v72h-24z" fill="#B5A7FF"/>
+  <path d="M468 190h24v24h-24zm48 24h24v24h-24zm48-24h24v24h-24z" fill="#A9BCFF"/>
+  <text x="480" y="572" text-anchor="middle" fill="#FFFFFF" font-family="Arial, sans-serif" font-size="48" font-weight="700">GAMEFORGE AI</text>
+  <text x="480" y="610" text-anchor="middle" fill="#C5C0F5" font-family="Arial, sans-serif" font-size="21">Turn an idea into a playable 2D game</text>
+</svg>
